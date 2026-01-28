@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HealthSOS</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; background:#f5f7fb; }
+    header { background:#1f6feb; color:#fff; padding:16px; text-align:center; }
+    nav { display:flex; gap:10px; justify-content:center; padding:10px; }
+    nav button { padding:10px 14px; border:0; border-radius:8px; cursor:pointer; }
+    .container { max-width:900px; margin:0 auto; padding:16px; }
+    .card { background:#fff; border-radius:12px; padding:16px; margin-bottom:16px; box-shadow:0 10px 20px rgba(0,0,0,.06); }
+    .row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    input, textarea, select { width:100%; padding:10px; border-radius:8px; border:1px solid #ddd; }
+    .sos { background:#e11d48; color:#fff; font-size:24px; padding:18px; border-radius:16px; width:100%; }
+    .ok { background:#16a34a; color:#fff; }
+    .warn { background:#f59e0b; color:#000; }
+    .muted { color:#666; }
+    iframe { width:100%; height:420px; border:0; border-radius:12px; }
+    footer { text-align:center; padding:16px; color:#666; }
+    @media (max-width:700px){ .row{grid-template-columns:1fr;} }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>HealthSOS</h1>
+    <p>Экстренная помощь и медицинский профиль в один клик</p>
+  </header>
+
+  <nav>
+    <button onclick="show('home')">Главная</button>
+    <button onclick="show('profile')">Мед.профиль</button>
+    <button onclick="show('sos')">SOS</button>
+    <button onclick="show('map')">Карта</button>
+  </nav>
+
+  <div class="container">
+    <!-- HOME -->
+    <section id="home" class="card">
+      <h2>Как это работает</h2>
+      <ol>
+        <li>Заполните медицинский профиль</li>
+        <li>В экстренной ситуации нажмите SOS</li>
+        <li>Система отправит данные и локацию</li>
+      </ol>
+      <p class="muted">Демо-версия для хакатона (звонки показаны как симуляция).</p>
+    </section>
+
+    <!-- PROFILE -->
+    <section id="profile" class="card" style="display:none">
+      <h2>Медицинский профиль</h2>
+      <div class="row">
+        <input id="name" placeholder="Имя" />
+        <input id="age" placeholder="Возраст" />
+        <input id="blood" placeholder="Группа крови" />
+        <input id="contact" placeholder="Контакт близкого" />
+      </div>
+      <textarea id="disease" placeholder="Диагнозы"></textarea>
+      <textarea id="allergy" placeholder="Аллергии"></textarea>
+      <textarea id="meds" placeholder="Принимаемые лекарства"></textarea>
+      <div class="row">
+        <button class="ok" onclick="saveLocal()">Сохранить</button>
+        <button onclick="loadLocal()">Загрузить</button>
+      </div>
+      <p class="muted">Данные сохраняются локально для демо.</p>
+    </section>
+
+    <!-- SOS -->
+    <section id="sos" class="card" style="display:none">
+      <h2>Экстренная помощь</h2>
+      <button class="sos" onclick="callSOS()">🚨 ВЫЗВАТЬ 103</button>
+      <div class="row" style="margin-top:10px">
+        <button class="warn" onclick="cantSpeak()">Я не могу говорить</button>
+        <button onclick="checkIn()">Мне лучше</button>
+      </div>
+      <p class="muted">При отсутствии ответа запускается авто-помощь.</p>
+    </section>
+
+    <!-- MAP -->
+    <section id="map" class="card" style="display:none">
+      <h2>Карта помощи</h2>
+      <iframe
+  src="https://www.google.com/maps?q=hospitals+near+me&output=embed"
+  width="100%"
+  height="420"
+  style="border:0;"
+  allowfullscreen=""
+  loading="lazy"
+></iframe>
+    </section>
+  </div>
+
+  <footer>© HealthSOS • Hackathon MVP</footer>
+
+  <script>
+    function show(id){ ['home','profile','sos','map'].forEach(s=>document.getElementById(s).style.display='none'); document.getElementById(id).style.display='block'; }
+
+    function saveLocal(){
+      const data={ name:name.value, age:age.value, blood:blood.value, contact:contact.value, disease:disease.value, allergy:allergy.value, meds:meds.value };
+      localStorage.setItem('healthsos', JSON.stringify(data));
+      alert('Сохранено');
+    }
+    function loadLocal(){
+      const d=JSON.parse(localStorage.getItem('healthsos')||'{}');
+      name.value=d.name||''; age.value=d.age||''; blood.value=d.blood||''; contact.value=d.contact||''; disease.value=d.disease||''; allergy.value=d.allergy||''; meds.value=d.meds||'';
+    }
+
+    function callSOS(){
+      getLocation(loc=>{
+        alert('SOS: вызов 103 (демо)\nЛокация: '+loc+'\nДанные профиля отправлены');
+      });
+    }
+    function cantSpeak(){
+      getLocation(loc=>{
+        alert('Я не могу говорить. Диагноз и локация отправлены. '+loc);
+      });
+    }
+    function checkIn(){ alert('Статус обновлён: всё хорошо'); }
+
+    function getLocation(cb){
+      if(!navigator.geolocation){ cb('геолокация недоступна'); return; }
+      navigator.geolocation.getCurrentPosition(p=>cb(p.coords.latitude.toFixed(4)+','+p.coords.longitude.toFixed(4)), ()=>cb('не удалось определить'));
+    }
+
+    // Автопроверка (демо 30 сек вместо часов)
+    setTimeout(()=>{
+      if(!confirm('С вами всё в порядке?')){
+        callSOS();
+      }
+    }, 30000);
+  </script>
+</body>
+</html>
